@@ -15,6 +15,7 @@ import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.view.View;
 import android.widget.ImageView;
+import androidx.constraintlayout.widget.ConstraintLayout;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResult;
@@ -23,10 +24,8 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
-import androidx.exifinterface.media.ExifInterface;
 
 import java.io.BufferedOutputStream;
-import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
@@ -35,27 +34,50 @@ public class MainActivity extends AppCompatActivity {
     private ImageView imageView;
     private MemeCreator memeCreator;
 
+
     private final ActivityResultLauncher<Intent> startNovoTexto =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
                     result -> {
-                        if (result.getResultCode() == Activity.RESULT_OK) {
+                        if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
                             Intent intent = result.getData();
-                            if (intent != null) {
-                                String textoCima = intent.getStringExtra(NovoTextoActivity.EXTRA_NOVO_TEXTO_CIMA);
-                                String textoBaixo = intent.getStringExtra(NovoTextoActivity.EXTRA_NOVO_TEXTO_BAIXO);
-                                float tamanhoCima = intent.getFloatExtra(NovoTextoActivity.EXTRA_TAMANHO_FONTE_CIMA, 24f);
-                                float tamanhoBaixo = intent.getFloatExtra(NovoTextoActivity.EXTRA_TAMANHO_FONTE_BAIXO, 24f);
-                                String cor = intent.getStringExtra(NovoTextoActivity.EXTRA_NOVA_COR);
+                            String novoTextoCima = intent.getStringExtra(NovoTextoActivity.EXTRA_NOVO_TEXTO_CIMA);
+                            String novoTextoBaixo = intent.getStringExtra(NovoTextoActivity.EXTRA_NOVO_TEXTO_BAIXO);
+                            String novaCor = intent.getStringExtra(NovoTextoActivity.EXTRA_NOVA_COR);
+                            float tamanhoFonteCima = intent.getFloatExtra(NovoTextoActivity.EXTRA_TAMANHO_FONTE_CIMA, 24f);
+                            float tamanhoFonteBaixo = intent.getFloatExtra(NovoTextoActivity.EXTRA_TAMANHO_FONTE_BAIXO, 24f);
 
-                                if (cor == null) cor = "BLACK";
+                            if (novaCor == null) novaCor = "BLACK";
 
-                                memeCreator.setTextoCima(textoCima);
-                                memeCreator.setTextoBaixo(textoBaixo);
-                                memeCreator.setTamanhoFonteCima(tamanhoCima);
-                                memeCreator.setTamanhoFonteBaixo(tamanhoBaixo);
-                                memeCreator.setCorTexto(Color.parseColor(cor.toUpperCase()));
-                                mostrarImagem();
-                            }
+                            memeCreator.setTextoCima(novoTextoCima);
+                            memeCreator.setTextoBaixo(novoTextoBaixo);
+                            memeCreator.setCorTexto(Color.parseColor(novaCor.toUpperCase()));
+                            memeCreator.setTamanhoFonteCima(tamanhoFonteCima);
+                            memeCreator.setTamanhoFonteBaixo(tamanhoFonteBaixo);
+                            mostrarImagem();
+                        }
+                    });
+
+
+    private final ActivityResultLauncher<Intent> startEscolherTemplate =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                            Intent intent = result.getData();
+                            int templateResId = intent.getIntExtra(EscolherTemplateActivity.EXTRA_TEMPLATE, R.drawable.fry_meme);
+                            Bitmap imagemFundo = BitmapFactory.decodeResource(getResources(), templateResId);
+                            memeCreator.setFundo(imagemFundo);
+                            mostrarImagem();
+
+                        }
+                    });
+
+    private ActivityResultLauncher<String> startWriteStoragePermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(),
+                    result -> {
+                        if (!result) {
+                            Toast.makeText(MainActivity.this, "Sem permissão de acesso a armazenamento do celular.", Toast.LENGTH_SHORT).show();
+                        } else {
+                            compartilhar(null);
                         }
                     });
 
@@ -63,11 +85,17 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
         imageView = findViewById(R.id.imageView);
 
         Bitmap imagemFundo = BitmapFactory.decodeResource(getResources(), R.drawable.fry_meme);
 
-        memeCreator = new MemeCreator("Cima", "Baixo", Color.WHITE, imagemFundo, getResources().getDisplayMetrics());
+        memeCreator = new MemeCreator(
+                "Texto de cima", "Texto de baixo",
+                Color.WHITE,
+                imagemFundo,
+                getResources().getDisplayMetrics()
+        );
         mostrarImagem();
     }
 
@@ -79,6 +107,11 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra(NovoTextoActivity.EXTRA_TAMANHO_FONTE_CIMA, memeCreator.getTamanhoFonteCima());
         intent.putExtra(NovoTextoActivity.EXTRA_TAMANHO_FONTE_BAIXO, memeCreator.getTamanhoFonteBaixo());
         startNovoTexto.launch(intent);
+    }
+
+    public void iniciarMudarFundo(View v) {
+        Intent intent = new Intent(this, EscolherTemplateActivity.class);
+        startEscolherTemplate.launch(intent);
     }
 
     public String converterCor(int cor) {
@@ -93,7 +126,49 @@ public class MainActivity extends AppCompatActivity {
         return null;
     }
 
+    public void compartilhar(View v) {
+        compartilharImagem(memeCreator.getImagem());
+    }
+
     public void mostrarImagem() {
         imageView.setImageBitmap(memeCreator.getImagem());
+    }
+
+    public void compartilharImagem(Bitmap bitmap) {
+
+        Uri contentUri;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            contentUri = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        } else {
+            int write = ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            if (PackageManager.PERMISSION_GRANTED != write) {
+                startWriteStoragePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+                return;
+            }
+            contentUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        }
+
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, "shareimage1file");
+        values.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+        Uri imageUri = getContentResolver().insert(contentUri, values);
+
+        try (
+                ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(imageUri, "w");
+                FileOutputStream fos = new FileOutputStream(pfd.getFileDescriptor())
+        ) {
+            BufferedOutputStream bytes = new BufferedOutputStream(fos);
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 100, bytes);
+        } catch (IOException e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Erro ao gravar imagem:\n" + e.getMessage(), Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Intent share = new Intent(Intent.ACTION_SEND);
+        share.setType("image/*");
+        share.putExtra(Intent.EXTRA_TITLE, "Seu meme fabuloso");
+        share.putExtra(Intent.EXTRA_STREAM, imageUri);
+        startActivity(Intent.createChooser(share, "Compartilhar Imagem"));
     }
 }
