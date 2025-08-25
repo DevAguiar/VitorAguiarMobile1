@@ -16,6 +16,11 @@ public class NovoTextoActivity extends AppCompatActivity {
     public static String EXTRA_NOVA_COR = "br.ifmg.edu.bsi.progmovel.shareimage1.nova_cor";
     public static String EXTRA_TAMANHO_FONTE_CIMA = "br.ifmg.edu.bsi.progmovel.shareimage1.tamanho_fonte_cima";
     public static String EXTRA_TAMANHO_FONTE_BAIXO = "br.ifmg.edu.bsi.progmovel.shareimage1.tamanho_fonte_baixo";
+    // Novas constantes para as posições dos textos
+    public static String EXTRA_POSICAO_TEXTO_CIMA_X = "br.ifmg.edu.bsi.progmovel.shareimage1.posicao_texto_cima_x";
+    public static String EXTRA_POSICAO_TEXTO_CIMA_Y = "br.ifmg.edu.bsi.progmovel.shareimage1.posicao_texto_cima_y";
+    public static String EXTRA_POSICAO_TEXTO_BAIXO_X = "br.ifmg.edu.bsi.progmovel.shareimage1.posicao_texto_baixo_x";
+    public static String EXTRA_POSICAO_TEXTO_BAIXO_Y = "br.ifmg.edu.bsi.progmovel.shareimage1.posicao_texto_baixo_y";
 
     private EditText etTextoCima;
     private EditText etTextoBaixo;
@@ -23,6 +28,11 @@ public class NovoTextoActivity extends AppCompatActivity {
 
     private float tamanhoFonteCimaAtual;
     private float tamanhoFonteBaixoAtual;
+    // Novas variáveis para armazenar as posições
+    private float posTextoCimaX;
+    private float posTextoCimaY;
+    private float posTextoBaixoX;
+    private float posTextoBaixoY;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,6 +50,11 @@ public class NovoTextoActivity extends AppCompatActivity {
         String corAtual = intent.getStringExtra(EXTRA_NOVA_COR);
         float tamanhoCima = intent.getFloatExtra(EXTRA_TAMANHO_FONTE_CIMA, 24f);
         float tamanhoBaixo = intent.getFloatExtra(EXTRA_TAMANHO_FONTE_BAIXO, 24f);
+        // Recuperar as posições dos textos
+        posTextoCimaX = intent.getFloatExtra(EXTRA_POSICAO_TEXTO_CIMA_X, 0.5f);
+        posTextoCimaY = intent.getFloatExtra(EXTRA_POSICAO_TEXTO_CIMA_Y, 0.15f);
+        posTextoBaixoX = intent.getFloatExtra(EXTRA_POSICAO_TEXTO_BAIXO_X, 0.5f);
+        posTextoBaixoY = intent.getFloatExtra(EXTRA_POSICAO_TEXTO_BAIXO_Y, 0.9f);
 
         etTextoCima.setText(textoCima);
         etTextoBaixo.setText(textoBaixo);
@@ -91,6 +106,11 @@ public class NovoTextoActivity extends AppCompatActivity {
         intent.putExtra(EXTRA_NOVA_COR, novaCor);
         intent.putExtra(EXTRA_TAMANHO_FONTE_CIMA, tamanhoFonteCimaAtual);
         intent.putExtra(EXTRA_TAMANHO_FONTE_BAIXO, tamanhoFonteBaixoAtual);
+        // Adicionar as posições dos textos ao intent de retorno
+        intent.putExtra(EXTRA_POSICAO_TEXTO_CIMA_X, posTextoCimaX);
+        intent.putExtra(EXTRA_POSICAO_TEXTO_CIMA_Y, posTextoCimaY);
+        intent.putExtra(EXTRA_POSICAO_TEXTO_BAIXO_X, posTextoBaixoX);
+        intent.putExtra(EXTRA_POSICAO_TEXTO_BAIXO_Y, posTextoBaixoY);
         setResult(RESULT_OK, intent);
         finish();
     }

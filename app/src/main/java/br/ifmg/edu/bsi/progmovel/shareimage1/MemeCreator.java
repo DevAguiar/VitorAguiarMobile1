@@ -20,6 +20,12 @@ public class MemeCreator {
     private Bitmap meme;
     private boolean dirty;
 
+    // Novas variáveis para posicionamento dos textos
+    private float posTextoCimaX = 0.5f;
+    private float posTextoCimaY = 0.15f;
+    private float posTextoBaixoX = 0.5f;
+    private float posTextoBaixoY = 0.9f;
+
     public MemeCreator(String textoCima, String textoBaixo, int corTexto, Bitmap fundo, DisplayMetrics displayMetrics) {
         this.textoCima = textoCima;
         this.textoBaixo = textoBaixo;
@@ -48,6 +54,19 @@ public class MemeCreator {
     public Bitmap getFundo() { return fundo; }
     public void setFundo(Bitmap fundo) { this.fundo = fundo; dirty = true; }
 
+    // Novos getters e setters para posicionamento
+    public float getPosTextoCimaX() { return posTextoCimaX; }
+    public void setPosTextoCimaX(float posTextoCimaX) { this.posTextoCimaX = posTextoCimaX; dirty = true; }
+
+    public float getPosTextoCimaY() { return posTextoCimaY; }
+    public void setPosTextoCimaY(float posTextoCimaY) { this.posTextoCimaY = posTextoCimaY; dirty = true; }
+
+    public float getPosTextoBaixoX() { return posTextoBaixoX; }
+    public void setPosTextoBaixoX(float posTextoBaixoX) { this.posTextoBaixoX = posTextoBaixoX; dirty = true; }
+
+    public float getPosTextoBaixoY() { return posTextoBaixoY; }
+    public void setPosTextoBaixoY(float posTextoBaixoY) { this.posTextoBaixoY = posTextoBaixoY; dirty = true; }
+
     public void rotacionarFundo(float graus) {
         Matrix matrix = new Matrix();
         matrix.postRotate(graus);
@@ -64,13 +83,17 @@ public class MemeCreator {
     }
 
     private Bitmap criarImagem() {
-        float heightFactor = (float) fundo.getHeight() / fundo.getWidth();
-        int width = displayMetrics.widthPixels;
-        int height = (int) (width * heightFactor);
+        // Calcular o tamanho mantendo a proporção original
+        int maxWidth = displayMetrics.widthPixels;
+        int maxHeight = (int) (displayMetrics.heightPixels * 0.6);
 
-        if (height > displayMetrics.heightPixels * 0.6) {
-            height = (int) (displayMetrics.heightPixels * 0.6);
-            width = (int) (height * (1 / heightFactor));
+        float aspectRatio = (float) fundo.getWidth() / fundo.getHeight();
+        int width = maxWidth;
+        int height = (int) (width / aspectRatio);
+
+        if (height > maxHeight) {
+            height = maxHeight;
+            width = (int) (height * aspectRatio);
         }
 
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
@@ -86,10 +109,10 @@ public class MemeCreator {
         paint.setTextAlign(Paint.Align.CENTER);
 
         paint.setTextSize(tamanhoFonteCima * displayMetrics.scaledDensity);
-        canvas.drawText(textoCima, width/2f, height*0.15f, paint);
+        canvas.drawText(textoCima, width * posTextoCimaX, height * posTextoCimaY, paint);
 
         paint.setTextSize(tamanhoFonteBaixo * displayMetrics.scaledDensity);
-        canvas.drawText(textoBaixo, width/2f, height*0.9f, paint);
+        canvas.drawText(textoBaixo, width * posTextoBaixoX, height * posTextoBaixoY, paint);
 
         return bitmap;
     }
